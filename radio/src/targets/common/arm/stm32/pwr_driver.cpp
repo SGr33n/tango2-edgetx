@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-10 .. 2026-11, see the git history)
  */
 
 #include "board.h"
@@ -141,6 +144,8 @@ bool pwrPressed()
     return !gpio_read(PWR_SWITCH_GPIO) || !gpio_read(PWR_EXTRA_SWITCH_GPIO);
   #endif
 
+#elif defined(PWR_SWITCH_GPIO) && defined(PWR_SWITCH_PIN_ACTIVE_HIGH)
+  return gpio_read(PWR_SWITCH_GPIO);
 #elif defined(PWR_SWITCH_GPIO)
   return !gpio_read(PWR_SWITCH_GPIO);
 #else

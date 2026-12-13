@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-11, see the git history)
  */
 
 #pragma once
@@ -34,6 +37,9 @@ enum usbMode {
   USB_MASS_STORAGE_MODE,
   USB_SERIAL_MODE,
   USB_DFU_MODE,
+#if defined(RADIO_TANGO2)
+  USB_AGENT_MODE,   // TBS Agent over USB HID; above USB_MAX_MODE: chosen from the USB menu, not from the settings
+#endif
 #if defined(USB_SERIAL)
   USB_MAX_MODE=USB_SERIAL_MODE,
 #else

@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-11, see the git history)
  */
 
 #if defined(USBJ_EX)
@@ -170,6 +173,9 @@ extern USBD_HandleTypeDef hUsbDevice;
 extern "C" USBD_StorageTypeDef USBD_Storage_Interface_fops;
 extern USBD_CDC_ItfTypeDef USBD_Interface_fops;
 extern USBD_DFU_MediaTypeDef USBD_DFU_MEDIA_fops;
+#if defined(RADIO_TANGO2) && !defined(BOOT)
+extern "C" USBD_ClassTypeDef USBD_AGENT;
+#endif
 
 void usbStart()
 {
@@ -201,6 +207,12 @@ void usbStart()
 #endif
       USBD_RegisterClass(&hUsbDevice, &USBD_HID);
       break;
+#if defined(RADIO_TANGO2)
+    case USB_AGENT_MODE:
+      // TBS Agent over vendor HID (targets/tango2/usbd_hid_agent.c)
+      USBD_RegisterClass(&hUsbDevice, &USBD_AGENT);
+      break;
+#endif
 #if defined(USB_SERIAL)
     case USB_SERIAL_MODE:
       // initialize USB as CDC device (virtual serial port)

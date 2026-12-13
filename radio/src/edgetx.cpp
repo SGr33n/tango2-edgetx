@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-10 .. 2026-11, see the git history)
  */
 
 #include "os/sleep.h"
@@ -87,6 +90,12 @@
 
 #if defined(LUMINOSITY_SENSOR)
 #include "luminosity_sensor.h"
+#endif
+
+#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+#include "crossfire_driver.h"
+#include "crossfire_sd.h"
+#include "tango2_log.h"
 #endif
 
 RadioData  g_eeGeneral;
@@ -393,8 +402,22 @@ void generalDefault()
   generalDefaultUILanguage();
   g_eeGeneral.ttsLanguage[0] = 'e';
   g_eeGeneral.ttsLanguage[1] = 'n';
+#if defined(MANUFACTURER_TBS)
+  // Defaults tuned by TBS for this speaker/amplifier (FreedomTX opentx.cpp, RADIO_FAMILY_TBS):
+  // lower volumes than stock EdgeTX (wav +2, background +1, beep 0), shorter beeps/haptic,
+  // 60 s backlight timeout. Stock volumes were too loud on this radio.
+  g_eeGeneral.wavVolume = 1;
+  g_eeGeneral.backgroundVolume = 0;
+  g_eeGeneral.beepVolume = -1;
+  g_eeGeneral.beepLength = -1;
+  g_eeGeneral.speakerPitch = 2;
+  g_eeGeneral.hapticLength = -1;
+  g_eeGeneral.lightAutoOff = 12;
+  g_eeGeneral.disableRtcWarning = 1;   // no RTC battery on this radio
+#else
   g_eeGeneral.wavVolume = 2;
   g_eeGeneral.backgroundVolume = 1;
+#endif
 
   auto controls = adcGetMaxInputs(ADC_INPUT_MAIN);
   for (int i = 0; i < controls; ++i) {
@@ -434,7 +457,7 @@ void generalDefault()
   g_eeGeneral.rotEncMode = ROTARY_ENCODER_MODE_INVERT_BOTH;
 #endif
 
-#if defined(MANUFACTURER_RADIOMASTER)
+#if defined(MANUFACTURER_RADIOMASTER) || defined(MANUFACTURER_TBS)
   g_eeGeneral.audioMuteEnable = 1;
 #if defined(RADIO_TX15) || defined(RADIO_GX15)
   g_eeGeneral.backlightBright = 50; // Screen looks off if not set high enough
@@ -952,6 +975,9 @@ bool isThrottleWarningAlertNeeded()
 void checkThrottleStick()
 {
   char throttleNotIdle[strlen(STR_THROTTLE_NOT_IDLE) + 9];
+#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+  crossfireWaitReady(300);   // sticks come from the blob, which needs the SD service to start (see the header)
+#endif
   if (isThrottleWarningAlertNeeded()) {
     if (g_model.enableCustomThrottleWarning) {
     sprintf(throttleNotIdle, "%s (%d%%)", STR_THROTTLE_NOT_IDLE, g_model.customThrottleWarningPosition);
@@ -971,6 +997,9 @@ void checkThrottleStick()
 void checkThrottleStick()
 {
   char throttleNotIdle[strlen(STR_THROTTLE_NOT_IDLE) + 9];
+#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+  crossfireWaitReady(300);   // sticks come from the blob, which needs the SD service to start (see the header)
+#endif
   if (!isThrottleWarningAlertNeeded()) {
     return;
   }
@@ -990,6 +1019,7 @@ void checkThrottleStick()
 
   while (!keyDown()) {
     if (!isThrottleWarningAlertNeeded()) {
+      LED_ERROR_END();
       return;
     }
 
@@ -1267,6 +1297,10 @@ void edgeTxClose(uint8_t shutdown)
   watchdogSuspend(2000/*20s*/);
   suspendI2CTasks = true;
 
+#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+  crossfireSdCloseFile();   // a file the blob left open is flushed before the card goes away
+#endif
+
   if (shutdown) {
     pulsesStop();
 #if !defined(SIMU)
@@ -1279,6 +1313,16 @@ void edgeTxClose(uint8_t shutdown)
     hapticOff();
 #endif
   }
+#if defined(RADIO_TANGO2) && !defined(SIMU)
+  else {
+    // USB storage: the internal Crossfire stops transmitting (FreedomTX stops the blob, TBS's EdgeTX port
+    // suspends it): less current from the USB port and less CPU taken from the SD transfers.
+    crossfireSetRfOff(true);
+    T2LOG("usb storage: enter (RF off)");
+    T2LOG_TIME("usb storage enter");
+    tango2LogFlush(true);
+  }
+#endif
 
   logsClose();
 
@@ -1348,6 +1392,13 @@ void edgeTxResume()
 #endif
 
   referenceSystemAudioFiles();
+
+#if defined(RADIO_TANGO2) && !defined(SIMU)
+  crossfireSdResume();   // the card is back
+  crossfireSetRfOff(g_model.moduleData[INTERNAL_MODULE].type != MODULE_TYPE_CROSSFIRE);
+  T2LOG("usb storage: exit (RF follows the model)");
+  T2LOG_TIME("usb storage exit");
+#endif
 }
 
 #define INSTANT_TRIM_MARGIN 10 /* around 1% */
@@ -1578,6 +1629,11 @@ void moveTrimsToOffsets() // copy state of 3 primary to subtrim
 // Overridden by simulator startup
 uint8_t startOptions = 0;
 
+#if defined(RADIO_TANGO2)
+bool tango2FirstBootAfterFlash();
+bool tango2ChargeBoot();
+#endif
+
 void edgeTxInit()
 {
   TRACE("edgeTxInit");
@@ -1627,7 +1683,14 @@ void edgeTxInit()
   BACKLIGHT_ENABLE(); // we start the backlight during the startup animation
 
 #if defined(STARTUP_ANIMATION)
-  if (WAS_RESET_BY_WATCHDOG_OR_SOFTWARE()) {
+  if (
+#if defined(RADIO_TANGO2)
+      (WAS_RESET_BY_WATCHDOG_OR_SOFTWARE() && !tango2ChargeBoot())
+      || tango2FirstBootAfterFlash()
+#else
+      WAS_RESET_BY_WATCHDOG_OR_SOFTWARE()
+#endif
+      ) {
     pwrOn();
   }
   else {
@@ -1647,6 +1710,12 @@ void edgeTxInit()
 
     if (!sdMounted())
       sdInit();
+#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+    T2LOG("edgeTxInit: sd mounted %d", (int)sdMounted());
+#endif
+#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+    crossfireSdSetReady();   // from here the service task answers the blob's SD requests
+#endif
 
 #if !defined(COLORLCD)
     if (!sdMounted()) {
@@ -1695,6 +1764,9 @@ void edgeTxInit()
 #else
   storageReadAll();
 #endif
+#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+  T2LOG("edgeTxInit: model loaded '%.*s'", (int)LEN_MODEL_NAME, g_model.header.name);
+#endif
 
 #if defined(GUI) && !defined(COLORLCD) && defined(STARTUP_ANIMATION)
   // Re-apply in case the early radio settings read failed
@@ -1742,6 +1814,9 @@ void edgeTxInit()
       waitSplash();
     }
 #endif // defined(GUI)
+#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+    T2LOG("edgeTxInit: splash done");
+#endif
 
 #if defined(COLORLCD)
     LayoutFactory::loadCustomScreens();
@@ -1775,6 +1850,9 @@ void edgeTxInit()
 #endif // defined(COLORLCD)
     }
     else if (!(startOptions & OPENTX_START_NO_CHECKS)) {
+#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+      T2LOG("edgeTxInit: startup checks begin");
+#endif
       checkAlarm();
       checkAll(true);
       PLAY_MODEL_NAME();
@@ -1793,6 +1871,10 @@ void edgeTxInit()
 #endif
 
   resetBacklightTimeout();
+
+#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+  T2LOG("edgeTxInit: done");
+#endif
 
   LED_ERROR_END();
 
@@ -1936,6 +2018,15 @@ uint32_t pwrCheck()
   if (pwr_check_state == PWR_CHECK_OFF) {
     return e_power_off;
   }
+
+#if defined(RADIO_TANGO2) && !defined(SIMU) && !defined(BOOT)
+  // The key still held from the power-on is not a shutdown request: wait for the first release.
+  static bool pwrKeyReleased = false;
+  if (!pwrKeyReleased) {
+    if (pwrPressed()) return e_power_on;
+    pwrKeyReleased = true;
+  }
+#endif
 
 #if defined(PWR_BUTTON_MANAGED)
   if (pwrPressed()) {

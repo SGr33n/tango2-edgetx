@@ -73,6 +73,12 @@ if(NOT NATIVE_BUILD)
     target_compile_options(stm32usb_device_fw PRIVATE -DUSB_SERIAL)
   endif()
 
+  if(PCB STREQUAL TANGO2)
+    # TBS Agent over USB HID (vendor class, 64-byte reports), see targets/tango2/agent_usb.cpp
+    target_sources(stm32usb_device_fw PRIVATE ${CMAKE_CURRENT_LIST_DIR}/../../../tango2/usbd_hid_agent.c)
+    target_compile_options(stm32usb_device_fw PRIVATE -DRADIO_TANGO2)
+  endif()
+
   target_include_directories(stm32usb_device_fw PRIVATE
     ${STM32USB_DIR}/Core/Inc
     ${STM32USB_DIR}/Class/CDC/Inc

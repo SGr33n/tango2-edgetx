@@ -92,6 +92,15 @@
 #define USBD_HID_CONFIGURATION_FS_STRING    "HID Config"
 #define USBD_HID_INTERFACE_FS_STRING        "HID Interface"
 
+#if defined(RADIO_TANGO2)
+// TBS Agent mode: same VID:PID as the TBS bootloader and FreedomTX's Agent mode (what TBS Agent looks for)
+#define USBD_AGENT_VID                      0x04D8
+#define USBD_AGENT_PID                      0xF94C
+#define USBD_AGENT_PRODUCT_FS_STRING        USB_NAME
+#define USBD_AGENT_CONFIGURATION_FS_STRING  "HID Config"
+#define USBD_AGENT_INTERFACE_FS_STRING      "HID Interface"
+#endif
+
 #define USBD_CDC_VID                        USBD_VID_STM
 #define USBD_CDC_PID                        0x5740     // do not change, this ID is used by the ST USB driver for Windows
 #define USBD_CDC_PRODUCT_FS_STRING          USB_NAME " Serial Port"
@@ -325,6 +334,12 @@ uint8_t * USBD_FS_DeviceDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
       vid = USBD_MSC_VID;
       pid = USBD_MSC_PID;
       break;
+#if defined(RADIO_TANGO2)
+    case USB_AGENT_MODE:
+      vid = USBD_AGENT_VID;
+      pid = USBD_AGENT_PID;
+      break;
+#endif
 #if defined(FIRMWARE_QSPI) || defined(BOOTLOADER_DFU)
     case USB_DFU_MODE:
       vid = USBD_DFU_VID;
@@ -399,6 +414,11 @@ uint8_t * USBD_FS_ProductStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length
     case USB_MASS_STORAGE_MODE:
       USBD_GetString ((uint8_t*)USBD_MSC_PRODUCT_FS_STRING, USBD_StrDesc, length);
       break;
+#if defined(RADIO_TANGO2)
+    case USB_AGENT_MODE:
+      USBD_GetString ((uint8_t*)USBD_AGENT_PRODUCT_FS_STRING, USBD_StrDesc, length);
+      break;
+#endif
 #if defined(FIRMWARE_QSPI) || defined(BOOTLOADER_DFU)
     case USB_DFU_MODE:
       USBD_GetString ((uint8_t*)USBD_DFU_PRODUCT_STRING, USBD_StrDesc, length);
@@ -461,6 +481,11 @@ uint8_t * USBD_FS_ConfigStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
     case USB_MASS_STORAGE_MODE:
       USBD_GetString ((uint8_t*)USBD_MSC_CONFIGURATION_FS_STRING, USBD_StrDesc, length);
       break;
+#if defined(RADIO_TANGO2)
+    case USB_AGENT_MODE:
+      USBD_GetString ((uint8_t*)USBD_AGENT_CONFIGURATION_FS_STRING, USBD_StrDesc, length);
+      break;
+#endif
 #if defined(FIRMWARE_QSPI) || defined(BOOTLOADER_DFU)
     case USB_DFU_MODE:
       USBD_GetString ((uint8_t*)USBD_DFU_CONFIGURATION_STRING, USBD_StrDesc, length);
@@ -488,6 +513,11 @@ uint8_t * USBD_FS_InterfaceStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *leng
     case USB_MASS_STORAGE_MODE:
       USBD_GetString ((uint8_t*)USBD_MSC_INTERFACE_FS_STRING, USBD_StrDesc, length);
       break;
+#if defined(RADIO_TANGO2)
+    case USB_AGENT_MODE:
+      USBD_GetString ((uint8_t*)USBD_AGENT_INTERFACE_FS_STRING, USBD_StrDesc, length);
+      break;
+#endif
 #if defined(FIRMWARE_QSPI) || defined(BOOTLOADER_DFU)
     case USB_DFU_MODE:
       USBD_GetString ((uint8_t*)USBD_DFU_INTERFACE_STRING, USBD_StrDesc, length);

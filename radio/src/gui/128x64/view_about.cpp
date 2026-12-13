@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-06 .. 2026-11, see the git history)
  */
 
 #include "edgetx.h"
@@ -47,4 +50,10 @@ void menuAboutView(event_t event)
   lcdDrawText(ABOUT_INDENT, 22, ABOUT_VERSION_1, SMLSIZE);
   lcdDrawText(ABOUT_INDENT, 38, ABOUT_VERSION_2, SMLSIZE);
   lcdDrawText(ABOUT_INDENT, 46, ABOUT_VERSION_3, SMLSIZE);
+#if defined(RADIO_TANGO2)
+  // credits of this port (unofficial, not made or endorsed by EdgeTX or TBS)
+  lcdDrawText(ABOUT_INDENT, 62, "Tango 2 port (unofficial)", SMLSIZE);
+  lcdDrawText(ABOUT_INDENT, 70, "Sergio de Falco", SMLSIZE);
+  lcdDrawText(ABOUT_INDENT, 78, "sergiodefalco.com", SMLSIZE);
+#endif
 }

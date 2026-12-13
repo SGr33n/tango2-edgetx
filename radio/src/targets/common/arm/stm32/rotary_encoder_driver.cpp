@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-10 .. 2026-11, see the git history)
  */
 
 #include "stm32_hal_ll.h"
@@ -58,6 +61,47 @@ rotenc_t rotaryEncoderGetValue()
   return rotencValue;
 }
 
+#if defined(ROTARY_ENCODER_GPIO) && !defined(ROTARY_ENCODER_EXTI_LINE2)
+// Single-interrupt encoder (Tango 2): only the edges of A raise an interrupt, B is just
+// sampled at that moment, so the state-table decoder below would only ever see
+// transitions 01<->10 (no movement) or 11<->00 (+1/-1, net zero). Same algorithm as
+// FreedomTX: the direction follows from B versus the previous A.
+void rotaryEncoderCheck()
+{
+  uint8_t pins = ROTARY_ENCODER_POSITION;
+
+  // Handle case where radio started with encoder not on detent position
+  if (skipUntilDetent) {
+    if (ON_DETENT(pins)) {
+      lastPins = pins;
+      skipUntilDetent = false;
+    }
+    return;
+  }
+
+  // Only a change of A counts (B changes alone are not sampled)
+  if ((pins & 0x01) == (lastPins & 0x01)) {
+    lastPins = pins;
+    return;
+  }
+
+  int inc = ((lastPins & 0x01) ^ ((pins & 0x02) >> 1)) ? -1 : 1;
+#if !defined(BOOT)
+  if (g_eeGeneral.rotEncMode == ROTARY_ENCODER_MODE_INVERT_BOTH)
+    inc = -inc;
+#endif
+  lastPins = pins;
+
+  // One edge of A per click on this encoder (measured: two clicks were needed per step with
+  // the two-edges-per-detent assumption), so every edge is a step.
+  if ((readKeys() & (1 << KEY_ENTER)) == 0) rotencValue += inc;
+
+#if !defined(BOOT)
+  if (g_eeGeneral.backlightMode & e_backlight_mode_keys) resetBacklightTimeout();
+  inactivity.counter = 0;
+#endif
+}
+#else
 void rotaryEncoderCheck()
 {
   // Value increment for each state transition of the RE pins
@@ -146,6 +190,7 @@ void rotaryEncoderCheck()
   }
 #endif
 }
+#endif
 
 void rotaryEncoderStartDelay()
 {
@@ -207,12 +252,16 @@ void rotaryEncoderInit()
   LL_EXTI_SetEXTISource(ROTARY_ENCODER_EXTI_PORT, ROTARY_ENCODER_EXTI_SYS_LINE2);
 #else
   LL_SYSCFG_SetEXTISource(ROTARY_ENCODER_EXTI_PORT, ROTARY_ENCODER_EXTI_SYS_LINE1);
+#if defined(ROTARY_ENCODER_EXTI_LINE2)
   LL_SYSCFG_SetEXTISource(ROTARY_ENCODER_EXTI_PORT, ROTARY_ENCODER_EXTI_SYS_LINE2);
+#endif
 #endif
 
   uint32_t trigger = LL_EXTI_TRIGGER_RISING_FALLING;
   stm32_exti_enable(ROTARY_ENCODER_EXTI_LINE1, trigger, rotaryEncoderStartDelay);
+#if defined(ROTARY_ENCODER_EXTI_LINE2)
   stm32_exti_enable(ROTARY_ENCODER_EXTI_LINE2, trigger, rotaryEncoderStartDelay);
+#endif
 #else
   LL_GPIO_InitTypeDef pinInit;
   LL_GPIO_StructInit(&pinInit);

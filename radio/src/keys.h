@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-11, see the git history)
  */
 
 #pragma once
@@ -165,6 +168,23 @@ void killTrimEvents(event_t event);
 
 bool keysGetState(uint8_t key);
 uint8_t keysGetTrimState(uint8_t trim);
+
+#if defined(USE_ROTARY_TRIMS)
+// The rotary encoder works as a trim (TBS Tango 2 has no trim keys): in this mode every click
+// moves the trim of the selected stick instead of the menu cursor.
+enum EnumTrimMode {
+  EDIT_TRIM_DISABLED = 0,
+  EDIT_TRIM_1,
+  EDIT_TRIM_2,
+  EDIT_TRIM_3,
+  EDIT_TRIM_4,
+  EDIT_TRIM_MAX = EDIT_TRIM_4,
+};
+void setRotaryTrimMode(uint8_t trimMode);
+uint8_t getRotaryTrimMode();
+// called by the main view on every run: the trim mode ends when another page is shown
+void rotaryTrimsMainViewAlive();
+#endif
 
 // Activity flags returned by keysPollingCycle(). Trims are reported
 // separately so they can be treated as controls, not keys, for backlight.

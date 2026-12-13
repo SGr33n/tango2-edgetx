@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-11, see the git history)
  */
 #include "keys.h"
 #include "cli.h"
@@ -589,6 +592,15 @@ uint8_t keysPollingCycle()
   return activity;
 }
 
+#if defined(USE_ROTARY_TRIMS) && !defined(BOOT)
+static uint8_t RotaryTrimMode = EDIT_TRIM_DISABLED;
+static tmr10ms_t RotaryTrimMainViewTick = 0;
+
+void setRotaryTrimMode(uint8_t trimMode) { RotaryTrimMode = trimMode; }
+uint8_t getRotaryTrimMode() { return RotaryTrimMode; }
+void rotaryTrimsMainViewAlive() { RotaryTrimMainViewTick = get_tmr10ms(); }
+#endif
+
 #if !defined(COLORLCD)
 
 #define ROTENC_DELAY_MIDSPEED  32
@@ -619,6 +631,16 @@ bool rotaryEncoderPollingCycle()
     bool new_cw = (scrollRE < 0) ? false : true;
     if ((g_tmr10ms - lastEvent >= 10) || (cw == new_cw)) {  // 100ms
 
+#if defined(USE_ROTARY_TRIMS) && !defined(BOOT)
+      // the trim mode only lasts while the main view is on screen
+      if (RotaryTrimMode != EDIT_TRIM_DISABLED && (tmr10ms_t)(g_tmr10ms - RotaryTrimMainViewTick) > 20)
+        RotaryTrimMode = EDIT_TRIM_DISABLED;
+      if (RotaryTrimMode != EDIT_TRIM_DISABLED) {
+        // trim keys are numbered 2 per trim: even = decrement, odd = increment
+        pushTrimEvent(EVT_KEY_FIRST((RotaryTrimMode - 1) * 2 + (new_cw ? 1 : 0)));
+      }
+      else
+#endif
       pushEvent(new_cw ? EVT_ROTARY_RIGHT : EVT_ROTARY_LEFT);
 
       // rotary encoder navigation speed (acceleration) detection/calculation

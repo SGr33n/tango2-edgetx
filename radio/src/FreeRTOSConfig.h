@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-06 .. 2026-11, see the git history)
  */
 
 #pragma once
@@ -47,7 +50,11 @@ uint32_t timersGetRunTimeCounter(void);
 #endif
 #define configCPU_CLOCK_HZ              ( SystemCoreClock )
 #define configTICK_RATE_HZ              ( ( TickType_t ) 1000 )
-#define configMAX_PRIORITIES            ( 5 )
+#if defined(RADIO_TANGO2)
+  #define configMAX_PRIORITIES          ( 6 )  // one more for the Crossfire task
+#else
+  #define configMAX_PRIORITIES          ( 5 )
+#endif
 #define configMINIMAL_STACK_SIZE        ( ( unsigned short ) 30 )
 // static memory is used instead
 // #define configTOTAL_HEAP_SIZE           ( ( size_t ) ( 75 * 1024 ) )

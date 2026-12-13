@@ -33,3 +33,8 @@ __pycache__/
 output/
 *.dmg
 .devcontainer/devcontainer-lock.json
+
+# Tango 2 port: third-party binaries (TBS / Crossfire / FreedomTX), kept locally, not redistributed
+/freedomtx/
+/tango2/recovery/*.bin
+/tango2/xf/

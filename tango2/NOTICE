@@ -1,0 +1,42 @@
+TBS Tango 2 port of EdgeTX - notices
+====================================
+
+This repository is EdgeTX (GPLv2, the same terms as upstream) plus the TBS Tango 2 target and the porting project in
+tango2/. Source files that can carry a header comment carry it (the "Copyright" and "Modified for the TBS Tango 2"
+lines at the top). This file gives the same notice for the files that cannot, as GPLv2 section 2a asks for modified
+files. Dates are the months in which the changes were made; the git history has the exact ones.
+
+
+1. EdgeTX (and third-party) files modified for the Tango 2 that have no comment header to add a line to
+
+   Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+
+   2026-06 .. 2026-11   radio/src/CMakeLists.txt
+   2026-06 .. 2026-11   radio/src/storage/yaml/CMakeLists.txt
+   2026-11              radio/src/targets/common/arm/stm32/CMakeLists.txt
+   2026-11              radio/src/targets/common/arm/stm32/usbd_desc.c
+                        (STMicroelectronics generated header, kept as it is; the change is the Agent HID mode)
+   2026-06 .. 2026-11   radio/util/hw_defs/legacy_names.py
+
+   All other modified EdgeTX files carry the notice in their own header.
+
+
+2. Files written for the port that have no comment header
+
+   Copyright (C) 2026 Sergio de Falco, TBS Tango 2 port for EdgeTX
+
+   radio/src/targets/tango2/CMakeLists.txt
+   radio/src/boards/generic_stm32/linker/stm32f40x_tango2/*.ld
+   radio/src/boards/hw_defs/tango2.json
+   tango2/   (documentation, tools/)
+
+   The pin assignments, memory layout and the Crossfire interface of the target were read from FreedomTX (TBS):
+   https://github.com/tbs-fpv/freedomtx
+   tango2/tools/sd-overlay/ holds scripts adapted from the official EdgeTX SD card pack (GPLv2).
+
+
+3. Not part of this source
+
+   The TBS bootloader, the Crossfire firmware ("blob") and the FreedomTX images are TBS software, not GPL, and are not
+   distributed with this repository (see .gitignore). firmware.bin does not contain them: it is written next to them
+   in the radio's flash and uses the blob through the interface in crossfire_driver.cpp.

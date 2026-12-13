@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-11, see the git history)
  */
 
 #pragma once
@@ -54,6 +57,19 @@ enum fsStartPositionType {
 
 enum CalibrationState {
   CALIB_START,
+#if defined(RADIO_CALIBRATION_HALL)
+  // 9-point calibration done by the Crossfire blob (TBS Tango 2): hold the stick at 9 points
+  CALIB_SET_P0,
+  CALIB_SET_P1,
+  CALIB_SET_P2,
+  CALIB_SET_P3,
+  CALIB_SET_P4,
+  CALIB_SET_P5,
+  CALIB_SET_P6,
+  CALIB_SET_P7,
+  CALIB_SET_P8,
+  CALIB_CAL_POINTS,
+#endif
   CALIB_SET_MIDPOINT,
   CALIB_MOVE_STICKS,
   CALIB_STORE,

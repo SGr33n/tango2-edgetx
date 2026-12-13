@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-10 .. 2026-11, see the git history)
  */
 
 #include "hal/gpio.h"
@@ -40,7 +43,12 @@
 #include "trainer.h"
 
 #if defined (HARDWARE_INTERNAL_MODULE)
-#if defined(INTMODULE_USART)
+#if defined(INTMODULE_VIRTUAL_SERIAL)
+
+// Internal module reached through shared memory, not a UART (Tango 2)
+#include "targets/tango2/crossfire_driver.h"
+
+#elif defined(INTMODULE_USART)
 
 #define INTMODULE_USART_IRQ_PRIORITY 5
 
@@ -412,7 +420,10 @@ static void _internal_module_set_pwr(uint8_t enable)
   }
 }
 
-#if defined(INTMODULE_BOOTCMD_GPIO) || defined(INTMODULE_BOOTCMD_BSP)
+// PC.0 (BOOTCMD) is the Crossfire co-processor's own state line on the Tango 2:
+// the UI must never drive it, so the virtual-serial module has no boot command.
+#if (defined(INTMODULE_BOOTCMD_GPIO) || defined(INTMODULE_BOOTCMD_BSP)) && \
+    !defined(INTMODULE_VIRTUAL_SERIAL)
 static void _internal_module_set_bootcmd(uint8_t enable)
 {
 #if defined(INTMODULE_BOOTCMD_BSP)
@@ -429,7 +440,15 @@ static void _internal_module_set_bootcmd(uint8_t enable)
 #endif
 
 static const etx_module_port_t _internal_ports[] = {
-#if defined(INTMODULE_USART)
+#if defined(INTMODULE_VIRTUAL_SERIAL)
+  {
+    .port = ETX_MOD_PORT_UART,
+    .type = ETX_MOD_TYPE_SERIAL,
+    .dir_flags = ETX_MOD_DIR_TX_RX | ETX_MOD_FULL_DUPLEX,
+    .drv = { .serial = &CrossfireSharedSerialDriver },
+    .hw_def = nullptr,
+  },
+#elif defined(INTMODULE_USART)
   {
     .port = ETX_MOD_PORT_UART,
     .type = ETX_MOD_TYPE_SERIAL,
@@ -460,7 +479,8 @@ static const etx_module_port_t _internal_ports[] = {
 static const etx_module_t _internal_module = {
   .ports = _internal_ports,
   .set_pwr = _internal_module_set_pwr,
-#if defined(INTMODULE_BOOTCMD_GPIO) || defined(INTMODULE_BOOTCMD_BSP)
+#if (defined(INTMODULE_BOOTCMD_GPIO) || defined(INTMODULE_BOOTCMD_BSP)) && \
+    !defined(INTMODULE_VIRTUAL_SERIAL)
   .set_bootcmd = _internal_module_set_bootcmd,
 #else
   .set_bootcmd = nullptr,

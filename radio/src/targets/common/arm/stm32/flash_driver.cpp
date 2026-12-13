@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-06 .. 2026-11, see the git history)
  */
 
 #include "flash_driver.h"
@@ -473,6 +476,13 @@ void lockFlash() { stm32_flash_lock(); }
 
 bool flashWrite(uint32_t* address, const uint32_t* buffer)
 {
+#if defined(RADIO_TANGO2)
+  // Protect TBS bootloader (0x08000000-0x0800BFFF, sectors 0-2) and
+  // Crossfire blob (0x080C0000-0x080FFFFF, sectors 10-11).
+  if ((uintptr_t)address < 0x0800C000u || (uintptr_t)address >= 0x080C0000u)
+    return false;
+#endif
+
   // check first if the address is on a sector boundary
   uint32_t sector = stm32_flash_get_sector((uintptr_t)address);
   uint32_t bank = stm32_flash_get_bank((uintptr_t)address);

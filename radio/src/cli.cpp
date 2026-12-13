@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-11, see the git history)
  */
 
 #include <FreeRTOS/include/FreeRTOS.h>
@@ -1479,7 +1482,7 @@ static void _sp_Tx(uint8_t* buf, uint32_t len)
   }
 }
 
-#if defined(HARDWARE_INTERNAL_MODULE)
+#if defined(HARDWARE_INTERNAL_MODULE) && !defined(INTMODULE_VIRTUAL_SERIAL)
 static etx_module_state_t *spModuleState = nullptr;
 
 static void spModuleInit(int port_n, int baudrate)
@@ -1657,7 +1660,7 @@ int cliSerialPassthrough(const char **argv)
     const char* mode = (argv[arg] && argv[arg][0]) ? argv[arg] : nullptr;
 
     switch(port_n) {
-#if defined(HARDWARE_INTERNAL_MODULE)
+#if defined(HARDWARE_INTERNAL_MODULE) && !defined(INTMODULE_VIRTUAL_SERIAL)
     case INTERNAL_MODULE:
       if (mode) {
         cliSerialPrint("%s: invalid argument '%s'", argv[0], mode);

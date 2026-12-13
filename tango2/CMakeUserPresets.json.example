@@ -1,0 +1,16 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "tango2",
+      "displayName": "Tango 2 firmware",
+      "inherits": "firmware",
+      "binaryDir": "${sourceDir}/build/tango2-ide",
+      "cacheVariables": {
+        "PCB": "TANGO2",
+        "TRANSLATIONS": "EN",
+        "ARM_TOOLCHAIN_DIR": "$env{HOME}/opt/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi/bin/"
+      }
+    }
+  ]
+}
