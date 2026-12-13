@@ -1,3 +1,16 @@
+# EdgeTX for the TBS Tango 2 (unofficial port)
+
+This repository is a fork of [EdgeTX](https://github.com/EdgeTX/edgetx) with an **unofficial port to the TBS Tango 2**.
+It is not made or endorsed by TBS or the EdgeTX team, and it is an early build: use it at your own risk.
+
+- This branch, `tango2-3.0`, carries the port on EdgeTX's `3.0` branch. The `tango2` branch (the default) follows EdgeTX `main`.
+- **Test builds and flashing instructions:** https://wingman.sergiodefalco.com. Read the page called "SD" first, to see how to prepare the SD card after flashing the radio.
+- Notes about the port: [tango2/README.md](tango2/README.md) (written in English; the notes are not a complete manual).
+- Copyright and modification notices: [tango2/NOTICE](tango2/NOTICE). Like EdgeTX, the firmware is licensed under the GNU GPL v2.
+- Reports and feedback are very welcome: open an issue here, or see the contact page of the website above. If you can, include the files from `/LOGS` on the SD card, your hardware revision, your Crossfire version and the receiver you used.
+
+---
+
 [![GitHub release (latest by date)](https://img.shields.io/github/v/release/Edgetx/edgetx)](https://github.com/EdgeTX/edgetx/releases/latest)
 [![GitHub all releases](https://img.shields.io/github/downloads/EdgeTX/edgetx/total)](https://github.com/EdgeTX/edgetx/releases)
 [![GitHub license](https://img.shields.io/github/license/Edgetx/edgetx)](https://github.com/EdgeTX/edgetx/blob/main/LICENSE)

@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-11, see the git history)
  */
 
 #define LUA_LIB
@@ -64,7 +67,7 @@ static int luaModelGetInfo(lua_State *L)
   lua_pushtableboolean(L, "extendedLimits", g_model.extendedLimits);
   lua_pushtableinteger(L, "jitterFilter", g_model.jitterFilter);
   lua_pushtableinteger(L, "usbMode", g_model.usbMode);
-#if LCD_DEPTH > 1
+#if LCD_DEPTH > 1 && !defined(MODEL_HAVE_NO_BITMAP)
   lua_pushtablenstring(L, "bitmap", g_model.header.bitmap);
 #endif
 
@@ -117,7 +120,7 @@ static int luaModelSetInfo(lua_State *L)
       if (m < USBMODE_GLOBAL || m > USBMODE_SERIAL) m = USBMODE_GLOBAL;
       g_model.usbMode = m;
     }
-#if LCD_DEPTH > 1
+#if LCD_DEPTH > 1 && !defined(MODEL_HAVE_NO_BITMAP)
     else if (!strcmp(key, "bitmap")) {
       const char * name = luaL_checkstring(L, -1);
       strncpy(g_model.header.bitmap, name, LEN_BITMAP_NAME);

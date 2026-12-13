@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-11, see the git history)
  */
 
 #include "hal/adc_driver.h"
@@ -106,6 +109,11 @@ void openUsbMenu()
 
 #else
 
+#if defined(RADIO_TANGO2)
+// Tango 2 only: TBS Agent over USB (targets/tango2/agent_usb.cpp). Not in the translations on purpose.
+static const char STR_USB_AGENT_TANGO2[] = "USB Agent (HID)";
+#endif
+
 void onUSBConnectMenu(const char *result)
 {
   if (result == STR_USB_MASS_STORAGE) {
@@ -118,6 +126,11 @@ void onUSBConnectMenu(const char *result)
     setSelectedUsbMode(USB_SERIAL_MODE);
   }
 #endif
+#if defined(RADIO_TANGO2)
+  else if (result == STR_USB_AGENT_TANGO2) {
+    setSelectedUsbMode(USB_AGENT_MODE);
+  }
+#endif
   else if (result == STR_EXIT) {
     _usbDisabled = true;
   }
@@ -127,7 +140,9 @@ void openUsbMenu()
 {
   if (popupMenuHandler != onUSBConnectMenu) {
     POPUP_MENU_TITLE(STR_SELECT_MODE);
-#if defined(USB_SERIAL)
+#if defined(RADIO_TANGO2)
+    POPUP_MENU_START(onUSBConnectMenu, 4, STR_USB_JOYSTICK, STR_USB_MASS_STORAGE, STR_USB_AGENT_TANGO2, STR_USB_SERIAL);
+#elif defined(USB_SERIAL)
     POPUP_MENU_START(onUSBConnectMenu, 3, STR_USB_JOYSTICK, STR_USB_MASS_STORAGE, STR_USB_SERIAL);
 #else
     POPUP_MENU_START(onUSBConnectMenu, 2, STR_USB_JOYSTICK, STR_USB_MASS_STORAGE);

@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-11, see the git history)
  */
 
 #pragma once
@@ -36,6 +39,12 @@ void drawWheel(coord_t centrex, int16_t wval);
 void drawThrottle(coord_t centrex, int16_t tval);
 
 void drawProgressScreen(const char * title, const char * message, int num, int den);
+#if defined(RADIO_TANGO2) && !defined(BOOT)
+void drawDownload(bool crossfireUpdate);
+#endif
+#if defined(RADIO_CALIBRATION_HALL) && !defined(SIMU)
+void doMainScreenGraphicsCalibration(const int16_t * sticksOverride);
+#endif
 
 #define SET_SCROLLBAR_X(x)
 #define LOAD_MODEL_BITMAP()

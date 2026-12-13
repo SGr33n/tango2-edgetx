@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-06 .. 2026-11, see the git history)
  */
 
 #include <stdio.h>
@@ -178,7 +181,7 @@ void onSdManagerMenu(const char * result)
     audioQueue.stopAll();
     audioQueue.playFile(lfn, 0, ID_PLAY_FROM_SD_MANAGER);
   }
-#if LCD_DEPTH > 1
+#if LCD_DEPTH > 1 && !defined(MODEL_HAVE_NO_BITMAP)
   else if (result == STR_ASSIGN_BITMAP) {
     strAppendFilename(g_model.header.bitmap, line, LEN_BITMAP_NAME);
     memcpy(modelHeaders[g_eeGeneral.currModel].bitmap, g_model.header.bitmap, LEN_BITMAP_NAME);
@@ -283,14 +286,14 @@ void onUpdateReceiverSelection(const char * result)
 
 void menuRadioSdManager(event_t _event)
 {
-#if LCD_DEPTH > 1
+#if LCD_DEPTH > 1 && !defined(MODEL_HAVE_NO_BITMAP)
   int lastPos = menuVerticalPosition;
 #endif
 
   if (_event == EVT_ENTRY) {
     etxChdir(ROOT_PATH);
     strcpy(sdManagerPath, ROOT_PATH);
-#if LCD_DEPTH > 1
+#if LCD_DEPTH > 1 && !defined(MODEL_HAVE_NO_BITMAP)
     lastPos = -1;
 #endif
   }
@@ -367,7 +370,7 @@ void menuRadioSdManager(event_t _event)
           if (!strcasecmp(ext, SOUNDS_EXT)) {
             POPUP_MENU_ADD_ITEM(STR_PLAY_FILE);
           }
-#if LCD_DEPTH > 1
+#if LCD_DEPTH > 1 && !defined(MODEL_HAVE_NO_BITMAP)
           else if (isExtensionMatching(ext, BITMAPS_EXT)) {
             if ((ext-line) <= LEN_BITMAP_NAME) {
               POPUP_MENU_ADD_ITEM(STR_ASSIGN_BITMAP);
@@ -398,9 +401,12 @@ void menuRadioSdManager(event_t _event)
 #endif
 #if defined(PCBTARANIS)
           if (!strcasecmp(ext, FIRMWARE_EXT)) {
+#if !defined(RADIO_TANGO2)
+            // Tango 2: TBS bootloader must never be overwritten.
             if (isBootloader(lfn)) {
               POPUP_MENU_ADD_ITEM(STR_FLASH_BOOTLOADER);
             }
+#endif
           }
           else if (!strcasecmp(ext, SPORT_FIRMWARE_EXT)) {
             auto mod_desc = modulePortGetModuleDescription(SPORT_MODULE);
@@ -623,7 +629,7 @@ void menuRadioSdManager(event_t _event)
     }
 #endif
 
-#if LCD_DEPTH > 1
+#if LCD_DEPTH > 1 && !defined(MODEL_HAVE_NO_BITMAP)
     const char * ext = getFileExtension(reusableBuffer.sdManager.lines[index]);
     if (ext && isExtensionMatching(ext, BITMAPS_EXT)) {
       if (lastPos != menuVerticalPosition) {

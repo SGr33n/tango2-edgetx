@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-11, see the git history)
  */
 
 #include "edgetx.h"
@@ -25,6 +28,16 @@
 
 #include "switches.h"
 #include "input_mapping.h"
+
+#if defined(USE_ROTARY_TRIMS)
+// The rotary encoder edits the trims. Press ENTER twice quickly to pick the next stick
+// (the selected trim is drawn thick), turn the encoder to trim, EXIT to leave.
+static struct {
+  int8_t curStickIdx = -1;
+  tmr10ms_t preEnterTime = 0;
+  bool preEnterValid = false;
+} RotaryTrims;
+#endif
 
 #define BIGSIZE       DBLSIZE
 #if defined (PCBTARANIS)
@@ -56,7 +69,7 @@
 #define RSSSI_Y       (31)
 #define RSSI_MAX      105
 #define CLOCK_X       53
-#define CLOCK_Y       57
+#define CLOCK_Y       (LCD_H - 7)
 
 #if defined(ASTERISK) || (!defined(USE_WATCHDOG) && !defined(SIMU)) || defined(LOG_TELEMETRY) || \
     defined(LOG_BLUETOOTH) || defined(DEBUG_LATENCY)
@@ -146,6 +159,17 @@ void doMainScreenGraphics()
   drawPotsBars();
 }
 
+#if defined(RADIO_CALIBRATION_HALL) && !defined(SIMU)
+// Calibration page: draw the two sticks, at the forced positions (index ADC_MAIN_*) while the
+// blob measures the 9 points, otherwise where the calibrated inputs are.
+void doMainScreenGraphicsCalibration(const int16_t * sticksOverride)
+{
+  const int16_t * v = sticksOverride ? sticksOverride : calibratedAnalogs;
+  drawStick(LBOX_CENTERX, v[ADC_MAIN_LH], v[ADC_MAIN_LV]);
+  drawStick(RBOX_CENTERX, v[ADC_MAIN_RH], v[ADC_MAIN_RV]);
+}
+#endif
+
 void displayTrims(uint8_t phase)
 {
 #if defined(SURFACE_RADIO)
@@ -186,13 +210,26 @@ void displayTrims(uint8_t phase)
     LcdFlags nFlg = TINSIZE;
 
     if (vert[i]) {
+#if LCD_H >= 96
+      ym = 61;
+#else
       ym = 31;
+#endif
       if (!getPixel(xm, ym))
         lcdDrawSolidVerticalLine(xm, ym - TRIM_LEN, TRIM_LEN * 2 + 1);
       if (squareMarker) {
         if (i != 2 || !g_model.thrTrim) {
-          lcdDrawSolidVerticalLine(xm - 1, ym - 1, 3);
-          lcdDrawSolidVerticalLine(xm + 1, ym - 1, 3);
+#if defined(USE_ROTARY_TRIMS)
+          if (RotaryTrims.curStickIdx == i) {
+            lcdDrawSolidVerticalLine(xm - 1, ym - TRIM_LEN, TRIM_LEN * 2 + 1);
+            lcdDrawSolidVerticalLine(xm + 1, ym - TRIM_LEN, TRIM_LEN * 2 + 1);
+          }
+          else
+#endif
+          {
+            lcdDrawSolidVerticalLine(xm - 1, ym - 1, 3);
+            lcdDrawSolidVerticalLine(xm + 1, ym - 1, 3);
+          }
         }
         ym -= val;
         lcdDrawFilledRect(xm - 3, ym - 3, 7, 7, SOLID, att | ERASE);
@@ -224,12 +261,25 @@ void displayTrims(uint8_t phase)
       nFlg |= VERTICAL;
     }
     else {
+#if LCD_H >= 96
+      ym = 92;
+#else
       ym = 60;
+#endif
       if (!getPixel(xm, ym))
         lcdDrawSolidHorizontalLine(xm - TRIM_LEN, ym, TRIM_LEN * 2 + 1);
       if (squareMarker) {
-        lcdDrawSolidHorizontalLine(xm - 1, ym - 1, 3);
-        lcdDrawSolidHorizontalLine(xm - 1, ym + 1, 3);
+#if defined(USE_ROTARY_TRIMS)
+        if (RotaryTrims.curStickIdx == i) {
+          lcdDrawSolidHorizontalLine(xm - TRIM_LEN, ym - 1, TRIM_LEN * 2 + 1);
+          lcdDrawSolidHorizontalLine(xm - TRIM_LEN, ym + 1, TRIM_LEN * 2 + 1);
+        }
+        else
+#endif
+        {
+          lcdDrawSolidHorizontalLine(xm - 1, ym - 1, 3);
+          lcdDrawSolidHorizontalLine(xm - 1, ym + 1, 3);
+        }
         xm += val;
         lcdDrawFilledRect(xm - 3, ym - 3, 7, 7, SOLID, att | ERASE);
         if (dir >= 0) {
@@ -369,6 +419,12 @@ void menuMainView(event_t event)
   uint8_t view = g_eeGeneral.view;
   uint8_t view_base = view & 0x0f;
 
+#if defined(USE_ROTARY_TRIMS)
+  rotaryTrimsMainViewAlive();
+  if (getRotaryTrimMode() == EDIT_TRIM_DISABLED)
+    RotaryTrims.curStickIdx = -1;
+#endif
+
   switch (event) {
     case EVT_ENTRY:
       killEvents(KEY_EXIT);
@@ -386,6 +442,9 @@ void menuMainView(event_t event)
       */
     case EVT_KEY_NEXT_PAGE:
     case EVT_KEY_PREVIOUS_PAGE:
+#if defined(USE_ROTARY_TRIMS)
+      if (getRotaryTrimMode() != EDIT_TRIM_DISABLED) break;
+#endif
       if (view_base == VIEW_INPUTS)
         g_eeGeneral.view ^= ALTERNATE_VIEW;
       else
@@ -441,14 +500,41 @@ void menuMainView(event_t event)
       break;
 
 
+#if defined(USE_ROTARY_TRIMS)
+    case EVT_KEY_FIRST(KEY_ENTER):
+      if (!RotaryTrims.preEnterValid) {
+        RotaryTrims.preEnterValid = true;
+        RotaryTrims.preEnterTime = get_tmr10ms();
+      }
+      else {
+        RotaryTrims.preEnterValid = false;
+        setRotaryTrimMode(getRotaryTrimMode() >= EDIT_TRIM_MAX ? EDIT_TRIM_1 : getRotaryTrimMode() + 1);
+        RotaryTrims.curStickIdx = inputMappingConvertMode(getRotaryTrimMode() - 1);
+        AUDIO_KEY_PRESS();
+      }
+      break;
+#endif
+
     case EVT_KEY_FIRST(KEY_EXIT):
 #if defined(GVARS)
       if (gvarDisplayTimer > 0) {
         gvarDisplayTimer = 0;
       }
 #endif
+#if defined(USE_ROTARY_TRIMS)
+      if (getRotaryTrimMode() != EDIT_TRIM_DISABLED) {
+        setRotaryTrimMode(EDIT_TRIM_DISABLED);
+        RotaryTrims.curStickIdx = -1;
+        AUDIO_KEY_PRESS();
+      }
+#endif
       break;
   }
+
+#if defined(USE_ROTARY_TRIMS)
+  if (RotaryTrims.preEnterValid && (get_tmr10ms() - RotaryTrims.preEnterTime) > 50)
+    RotaryTrims.preEnterValid = false;
+#endif
 
   switch (view_base) {
     case VIEW_CHAN_MONITOR:
@@ -539,7 +625,7 @@ void menuMainView(event_t event)
             if (SWITCH_EXISTS(i) && !switchIsFlex(i) && !switchIsCustomSwitch(i)) {
               auto switch_display = switchGetDisplayPosition(i);
               coord_t x = switch_display.col == 0 ? 3 * FW + 3 : 18 * FW + 1;
-              coord_t y = 33 + switch_display.row * FH;
+              coord_t y = (LCD_H >= 96 ? 52 : 33) + switch_display.row * FH;
               getvalue_t val = getValue(MIXSRC_FIRST_SWITCH + i);
               if (val == 0) x -= 1;
               getvalue_t sw =

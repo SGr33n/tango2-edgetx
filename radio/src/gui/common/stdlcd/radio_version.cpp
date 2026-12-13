@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-11, see the git history)
  */
 
 #include "edgetx.h"
@@ -268,6 +271,16 @@ void menuRadioVersion(event_t event)
   coord_t y = MENU_HEADER_HEIGHT + 2;
   lcdDrawText(FW, y, vers_stamp, SMLSIZE);
   y += 5 * (FH - 1) + 2;
+
+#if defined(RADIO_TANGO2)
+  lcdDrawText(FW, y, "Unofficial port by", SMLSIZE);
+  y += FH;
+  lcdDrawText(FW, y, "Sergio de Falco", SMLSIZE);
+  y += FH;
+  lcdDrawText(FW, y, "HW Rev: ", SMLSIZE);
+  lcdDrawNumber(lcdNextPos, y, hardwareOptions.pcbrev, SMLSIZE);
+  y += FH;
+#endif
 
 #if defined(PCBTARANIS)
   lcdDrawText(INDENT_WIDTH, y, STR_FIRMWARE_OPTIONS, menuVerticalPosition == ITEM_RADIO_FIRMWARE_OPTIONS ? INVERS : 0);

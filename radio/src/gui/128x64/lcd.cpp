@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-11, see the git history)
  */
 
 #include "lcd.h"
@@ -281,12 +284,25 @@ void lcdDraw1bitBitmap(coord_t x, coord_t y, const uint8_t * img, uint8_t idx, L
   const uint8_t * q = img;
   uint8_t w = *q++;
   uint8_t hb = ((*q++) + 7) / 8;
+#if LCD_DEPTH == 1
   uint8_t yShift = y % 8;
+#endif
 
   bool inv = (att & INVERS) ? true : (att & BLINK ? BLINK_ON_PHASE : false);
 
   q += idx*w*hb;
 
+#if LCD_DEPTH == 4
+  // the image replaces the background: set bits are drawn, clear bits are erased
+  for (uint8_t yb = 0; yb < hb; yb++) {
+    for (coord_t i = 0; i < w; i++) {
+      uint8_t b = inv ? ~(*q++) : *q++;
+      for (uint8_t k = 0; k < 8; k++) {
+        lcdDrawPoint(x + i, y + yb * 8 + k, (b & (1 << k)) ? FORCE : ERASE);
+      }
+    }
+  }
+#else
   for (uint8_t yb = 0; yb < hb; yb++) {
 
     uint8_t *p = &displayBuf[(y / 8 + yb) * LCD_W + x];
@@ -311,6 +327,7 @@ void lcdDraw1bitBitmap(coord_t x, coord_t y, const uint8_t * img, uint8_t idx, L
       p++;
     }
   }
+#endif
 }
 
 #endif
@@ -332,6 +349,14 @@ void lcdMaskPoint(uint8_t * p, uint8_t mask, LcdFlags att)
 {
   ASSERT_IN_DISPLAY(p);
 
+#if LCD_DEPTH == 4
+  if (att & FILL_WHITE) {
+    // only fill what is still dark
+    if (*p & 0x0F) mask &= 0xF0;
+    if (*p & 0xF0) mask &= 0x0F;
+  }
+#endif
+
   if (att & FORCE)
     *p |= mask;
   else if (att & ERASE)
@@ -339,6 +364,76 @@ void lcdMaskPoint(uint8_t * p, uint8_t mask, LcdFlags att)
   else
     *p ^= mask;
 }
+
+#if LCD_DEPTH == 4
+
+// even x -> high nibble, odd x -> low nibble; colour 0 is full intensity
+void lcdDrawPoint(coord_t x, coord_t y, LcdFlags att)
+{
+  if (x < 0 || x >= LCD_W || y < 0 || y >= LCD_H) return;
+  uint8_t * p = &displayBuf[y * (LCD_W / 2) + (x >> 1)];
+  uint8_t mask = (x & 1) ? (0x0F - (COLOUR_MASK(att) >> 16))
+                         : (0xF0 - (COLOUR_MASK(att) >> 12));
+  lcdMaskPoint(p, mask, att);
+}
+
+void lcdInvertLine(int8_t line)
+{
+  if (line < 0) return;
+  if (line >= LCD_LINES) return;
+
+  // a text line is FH rows of LCD_W/2 bytes, contiguous in the buffer
+  uint8_t * p = &displayBuf[line * FH * (LCD_W / 2)];
+  for (coord_t i = 0; i < FH * (LCD_W / 2); i++) {
+    ASSERT_IN_DISPLAY(p);
+    *p++ ^= 0xff;
+  }
+}
+
+void lcdDrawHorizontalLine(coord_t x, coord_t y, coord_t w, uint8_t pat, LcdFlags att)
+{
+  if (y < 0 || y >= LCD_H || w == 0) return;
+  if (w < 0) { x = x + w + 1; w = -w; }
+  if (x + w <= 0 || x >= LCD_W) return;
+  if (x < 0) { w += x; x = 0; }
+  if (x + w > LCD_W) { w = LCD_W - x; }
+
+  while (w--) {
+    if (pat & 1) {
+      lcdDrawPoint(x, y, att);
+      pat = (pat >> 1) | 0x80;
+    }
+    else {
+      pat = pat >> 1;
+    }
+    x++;
+  }
+}
+
+void lcdDrawVerticalLine(coord_t x, coord_t y, coord_t h, uint8_t pat, LcdFlags att)
+{
+  if (x < 0 || x >= LCD_W || h == 0) return;
+  if (h < 0) { y = y + h + 1; h = -h; }
+  if (y + h <= 0 || y >= LCD_H) return;
+  if (y < 0) { h += y; y = 0; }
+  if (y + h > LCD_H) { h = LCD_H - y; }
+
+  if (pat==DOTTED && !(y%2))
+    pat = ~pat;
+
+  while (h--) {
+    if (pat & 1) {
+      lcdDrawPoint(x, y, att);
+      pat = (pat >> 1) | 0x80;
+    }
+    else {
+      pat = pat >> 1;
+    }
+    y++;
+  }
+}
+
+#else // LCD_DEPTH == 1
 
 void lcdDrawPoint(coord_t x, coord_t y, LcdFlags att)
 {
@@ -415,3 +510,5 @@ void lcdDrawVerticalLine(coord_t x, coord_t y, coord_t h, uint8_t pat, LcdFlags 
     lcdMaskPoint(p, (bfBitmask<uint8_t>(h)) & pat, att);
   }
 }
+
+#endif // LCD_DEPTH

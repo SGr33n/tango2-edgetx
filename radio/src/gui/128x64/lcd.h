@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-11, see the git history)
  */
 
 #pragma once
@@ -27,12 +30,26 @@
 #include "board.h"
 
 constexpr coord_t BOX_WIDTH         = 23;
+#if LCD_H > 64
+constexpr coord_t BOX_CENTERY       = LCD_H - BOX_WIDTH/2 - 23;
+#else
 constexpr coord_t BOX_CENTERY       = LCD_H - BOX_WIDTH/2 - 9;
+#endif
 constexpr coord_t MARKER_WIDTH      = 5;
 #define CENTER_OFS                    0
 
 #define BITMAP_BUFFER_SIZE(w, h)      (2 + (w) * (((h)+7)/8))
-#define DISPLAY_BUFFER_SIZE           (LCD_W*((LCD_H+7)/8))
+#if LCD_DEPTH == 4
+  // 4 bit per pixel, row after row, 2 pixels per byte: even x in the high nibble
+  // (the panel's own format). Colour 0 = full intensity, GREY(n) = 15-n.
+  #define DISPLAY_BUFFER_SIZE         (LCD_W*LCD_H/2)
+  #define GREY(x)                     ((x) * 0x010000)
+  #define WHITE                       GREY(0xf)
+  #define GREY_DEFAULT                GREY(11)
+  #define COLOUR_MASK(x)              ((x) & 0x0F0000)
+#else
+  #define DISPLAY_BUFFER_SIZE         (LCD_W*((LCD_H+7)/8))
+#endif
 
 #include "lcd_common.h"
 
@@ -51,7 +68,12 @@ inline pixel_t getPixel(uint8_t x, uint8_t y)
     return 0;
   }
 
+#if LCD_DEPTH == 4
+  pixel_t pixel = displayBuf[y * (LCD_W / 2) + (x >> 1)];
+  return (x & 1) ? (pixel & 0x0F) : (pixel >> 4);
+#else
   pixel_t pixel = displayBuf[(y / 8) * LCD_W + x];
   pixel_t mask = 1 << (y & 7);
   return ((pixel & mask) ? 0xf : 0);
+#endif
 }

@@ -17,6 +17,9 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
+ *
+ * Modified for the TBS Tango 2, Copyright (C) 2026 Sergio de Falco
+ *   (changes 2026-10, see the git history)
  */
 
 #include "cortex_m_isr.h"
@@ -72,6 +75,10 @@ typedef struct __attribute__((packed)) ContextStateFrame {
 
 __attribute__((optimize("O0")))
 void hard_fault_handler_c(sContextStateFrame *frame) {
+#if defined(RADIO_TANGO2) && !defined(BOOT)
+  extern void tango2DbgFaultC(unsigned pc, unsigned lr);
+  tango2DbgFaultC(frame->return_address, frame->lr);
+#endif
   HALT_IF_DEBUGGING();
 }
 
